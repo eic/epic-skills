@@ -16,6 +16,8 @@ At every user-visible artifact the agent produces, it MUST stop, present the URL
 
 Do not chain these actions without an intervening confirmation.
 
+If the requested release is a patch of an existing stack (e.g. `v26.12.1-stable`), follow [Patch stable releases](#patch-stable-releases) instead of the monthly rules in steps 1–4.
+
 ## Steps
 
 ### 1. Determine the next EICrecon version
@@ -405,3 +407,21 @@ After the stable release is published, the container image build runs on the int
 https://eicweb.phy.anl.gov/containers/eic_container/-/pipelines
 
 This is the end of the automated portion of the release procedure.
+
+## Patch stable releases
+
+A patch release (`vYY.MM.N-stable`, `N > 0`) is cut from the existing stable branches. Differences from the steps above:
+
+- **Versions:** check each stable branch for changes since its last tag:
+
+  ```bash
+  gh api repos/eic/<repo>/compare/<last-tag>...<branch> -q .ahead_by
+  ```
+
+  - `eic/epic` (`YY.MM`): **always** tag the next patch (`YY.MM.N`), even without changes. The containers CI derives the geometry version from the stack tag.
+  - `eic/EICrecon` (`vX.Y`): tag a patch only if the branch has changes; otherwise keep the pinned version.
+- **Release notes:** pass `--notes-start-tag <previous patch tag>` to `gh release create`, otherwise GitHub may compare against the previous month.
+- **Step 9:** skip; the stable branches and labels already exist.
+- **Step 17:** only append `epic@<EPIC_VERSION>` in cuda/ and xl/; do not drop old months.
+- **Steps 14/18:** clone with `-b vYY.MM-stable` and open the PR with `--base vYY.MM-stable`.
+- **Step 19:** tag the merge commit on `vYY.MM-stable`; do not create a branch or label.
